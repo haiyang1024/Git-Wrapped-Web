@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git 仓库年度总结 (Git Wrapped)</title>
+    <style>
+        :root {
+            --bg-color: #14141e;
+            --card-bg: #1e202d;
+            --accent: #64ffda;
+            --secondary: #bd93f9;
+            --text-main: #e6f1ff;
+            --text-muted: #8892b0;
+            --border: #2d3748;
+            --bar-bg: #2d3748;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem;
+            padding-bottom: 5rem;
+        }
+
+        /* 头部样式 */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, var(--accent), var(--secondary));
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .subtitle { color: var(--text-muted); }
+
+        /* 输入区域样式 */
+        .input-section {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            margin-bottom: 2rem;
+        }
+
+        .command-box {
+            background: #0f111a;
+            padding: 1rem;
+            border-radius: 6px;
+            font-family: "Consolas", "Monaco", monospace;
+            color: var(--accent);
+            border: 1px dashed var(--text-muted);
+            margin: 1rem 0;
+            position: relative;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: #0f111a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-muted);
+            padding: 1rem;
+            font-family: monospace;
+            margin-top: 1rem;
+            resize: vertical;
+        }
+
+        textarea:focus { outline: 1px solid var(--accent); }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        button {
+            background: var(--accent);
+            color: #0a192f;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+        
+        button.secondary {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        /* 报告区域样式 */
+        .report-section { display: none; } /* 初始隐藏 */
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: transform 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .card:hover { transform: translateY(-5px); border-color: var(--accent); }
+
+        .stat-label { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 2rem; font-weight: bold; color: var(--accent); }
+        .stat-sub { 
+            font-size: 0.8rem; 
+            color: var(--text-muted); 
+            margin-top: 0.5rem;
+            word-break: break-word; /* 修复长文本溢出 */
+        }
+
+        .highlight-card {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--card-bg) 0%, #233554 100%);
+        }
+
+        .code-snippet {
+            font-family: monospace;
+            background: rgba(0,0,0,0.3);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            color: #ff79c6;
+        }
+
+        /* 简单的条形图样式 */
+        .chart-container {
+            margin-top: 1rem;
+            display: flex;
+            align-items: flex-end;
+            height: 100px;
+            gap: 4px;
+        }
+        .bar-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 100%;
+        }
+        .bar {
+            width: 80%;
+            background-color: var(--bar-bg);
+            border-radius: 4px 4px 0 0;
+            transition: height 1s ease-out;
+            min-height: 4px;
+        }
+        .bar.active { background-color: var(--accent); }
+        .bar-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        /* 关键词标签 */
+        .keyword-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .keyword-tag {
+            background: rgba(189, 147, 249, 0.1);
+            color: var(--secondary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(189, 147, 249, 0.3);
+        }
+        .keyword-tag span { font-weight: bold; margin-left: 5px; color: #fff; }
+
+        /* 加载动画 */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .btn-group { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Git 仓库年度总结</h1>
+        <p class="subtitle">无需上传代码，安全分析您的 Git 提交历史</p>
+    </header>
+
+    <!-- 输入步骤 -->
+    <div class="input-section" id="inputPanel">
+        <h3>🚀 第一步：获取日志</h3>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">在你的项目根目录下，运行以下命令（点击复制）：</p>
+        
+        <div class="command-box" onclick="copyCommand()" style="cursor: pointer;" title="点击复制">
+            git log --pretty=format:"COMMIT::%h|%an|%ad|%s" --date=iso --shortstat
+        </div>
+
+        <h3>📝 第二步：粘贴结果</h3>
+        <textarea id="logInput" placeholder="在此处粘贴终端输出的结果，或者将输出保存为 txt 文件后点击下方按钮上传..."></textarea>
+        
+        <div class="btn-group">
+            <button onclick="analyzeLog()">生成年度总结</button>
+            <button class="secondary" onclick="document.getElementById('fileInput').click()">上传日志文件 (.txt)</button>
+            <input type="file" id="fileInput" accept=".txt,.log" style="display: none" onchange="handleFileUpload(this)">
+            <button class="secondary" style="margin-left: auto; border-color: #555; color: #888;" onclick="loadDemoData()">试用演示数据</button>
+        </div>
+    </div>
+
+    <!-- 结果展示 -->
+    <div class="report-section" id="reportPanel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="color: var(--accent);">📊 分析报告</h2>
+            <button class="secondary" onclick="reset()" style="padding: 0.5rem 1rem; font-size: 0.9rem;">分析其他仓库</button>
+        </div>
+
+        <!-- 概览数据 -->
+        <div class="stats-grid">
+            <div class="card fade-in" style="animation-delay: 0.1s">
+                <div class="stat-label">总提交次数</div>
+                <div class="stat-value" id="totalCommits">0</div>
+                <div class="stat-sub">Commits</div>
+            </div>
+            <div class="card fade-in" style="animation-delay: 0.2s">
+                <div class="stat-label">🔥 最长连续提交</div>
+                <div class="stat-value" style="color: #ffb86c" id="longestStreak">0 天</div>
+                <div class="stat-sub">坚持就是胜利</div>
+            </div>
+            <div class="card fade-in" style="animation-delay: 0.3s">
+                <div class="stat-label">代码变动</div>
+                <div style="font-family: monospace; font-size: 1.2rem;">
+                    <span style="color: #50fa7b" id="totalAdditions">+0</span> / 
+                    <span style="color: #ff5555" id="totalDeletions">-0</span>
+                </div>
+                <div class="stat-sub">Insertions / Deletions</div>
+            </div>
+        </div>
+
+        <!-- MVP 卡片 -->
+        <div class="card highlight-card fade-in" style="animation-delay: 0.4s; margin-bottom: 2rem;">
+            <div class="stat-label">🏆 核心贡献者 (MVP)</div>
+            <div style="font-size: 1.5rem; margin-top: 10px;">
+                <span style="color: var(--accent); font-weight: bold;" id="mvpName">Unknown</span> 
+                提交了 <span id="mvpCount" style="font-weight: bold;">0</span> 次
+            </div>
+            <div class="stat-sub">扛起了项目的半壁江山</div>
+        </div>
+
+        <div class="stats-grid">
+            <!-- 效率周报图表 -->
+            <div class="card fade-in" style="animation-delay: 0.5s; grid-column: span 2;">
+                <div class="stat-label">📅 效率周报 (Day of Week)</div>
+                <div class="chart-container" id="weekChart">
+                    <!-- JS 生成柱状图 -->
+                </div>
+                <div class="stat-sub" style="text-align: center; margin-top: 10px;" id="peakDayMsg">最喜欢周几提交?</div>
+            </div>
+
+            <!-- 关键词分析 -->
+             <div class="card fade-in" style="animation-delay: 0.6s;">
+                <div class="stat-label">🏷️ 提交关键词</div>
+                <div class="keyword-cloud" id="keywordCloud">
+                    <!-- JS 生成 -->
+                </div>
+                <div class="stat-sub" style="margin-top:10px">看看你都在忙什么</div>
+            </div>
+
+            <!-- 最大提交 -->
+            <div class="card fade-in" style="animation-delay: 0.7s; grid-column: span 2;">
+                <div class="stat-label">💪 代码力量时刻 (最大提交)</div>
+                <div style="margin-top: 10px;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span class="code-snippet" id="biggestHash">#HASH</span>
+                        <span style="color: var(--text-muted);" id="biggestDate">YYYY-MM-DD</span>
+                    </div>
+                    <p style="margin: 10px 0; font-style: italic; color: #fff; word-break: break-word;" id="biggestMsg">提交信息...</p>
+                    <div style="font-family: monospace;">
+                        <span style="color: #50fa7b" id="biggestAdd">+0</span> / 
+                        <span style="color: #ff5555" id="biggestDel">-0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 熬夜冠军 -->
+            <div class="card fade-in" style="animation-delay: 0.8s">
+                <div class="stat-label">🌙 爆肝时刻 (最晚提交)</div>
+                <div class="stat-value" style="font-size: 1.5rem; margin-top: 10px;" id="nightTime">--:--</div>
+                <div class="stat-sub" id="nightMsg">无深夜提交记录</div>
+                <div class="stat-sub" style="margin-top: 5px; color: var(--accent);" id="nightTip"></div>
+            </div>
+        </div>
+
+        <!-- 时间范围 -->
+        <div class="card fade-in" style="animation-delay: 0.9s; text-align: center;">
+            <div class="stat-label">⏱️ 项目历程</div>
+            <p style="margin-top: 10px; font-size: 1.1rem;">
+                从 <span style="color: var(--accent);" id="firstDate">...</span> 
+                到 <span style="color: var(--accent);" id="lastDate">...</span>
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // 复制命令功能
+    function copyCommand() {
+        const text = 'git log --pretty=format:"COMMIT::%h|%an|%ad|%s" --date=iso --shortstat';
+        navigator.clipboard.writeText(text).then(() => {
+            alert("命令已复制！去终端粘贴运行吧。");
+        });
+    }
+
+    // 处理文件上传
+    function handleFileUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('logInput').value = e.target.result;
+            analyzeLog(); // 自动开始分析
+        };
+        reader.readAsText(file);
+    }
+
+    // 重置
+    function reset() {
+        document.getElementById('inputPanel').style.display = 'block';
+        document.getElementById('reportPanel').style.display = 'none';
+        document.getElementById('logInput').value = '';
+        window.scrollTo(0, 0);
+    }
+
+    // 核心分析逻辑
+    function analyzeLog() {
+        const rawText = document.getElementById('logInput').value.trim();
+        if (!rawText) {
+            alert("请先粘贴 git log 的输出结果！");
+            return;
+        }
+
+        try {
+            const stats = parseGitLog(rawText);
+            renderStats(stats);
+            
+            // 切换界面
+            document.getElementById('inputPanel').style.display = 'none';
+            document.getElementById('reportPanel').style.display = 'block';
+            window.scrollTo(0, 0);
+        } catch (e) {
+            console.error(e);
+            alert("解析失败，请确保您使用的是正确的 git log 命令格式。");
+        }
+    }
+
+    // 解析器
+    function parseGitLog(logText) {
+        const lines = logText.split('\n');
+        const commits = [];
+        let currentCommit = null;
+        const statRegex = /(\d+)\s+file[s]?\s+changed(?:,\s+(\d+)\s+insertion[s]?\(\+\))?(?:,\s+(\d+)\s+deletion[s]?\(-\))?/;
+
+        lines.forEach(line => {
+            line = line.trim();
+            if (!line) return;
+
+            if (line.startsWith('COMMIT::')) {
+                if (currentCommit) commits.push(currentCommit);
+
+                const parts = line.substring(8).split('|');
+                if (parts.length >= 4) {
+                    const fullDateStr = parts[2];
+                    
+                    // 尝试直接从字符串提取 HH:mm:ss
+                    let localHour = 0;
+                    let localMin = 0;
+                    try {
+                        const timePart = fullDateStr.split(' ')[1]; 
+                        const timeParts = timePart.split(':');
+                        localHour = parseInt(timeParts[0]);
+                        localMin = parseInt(timeParts[1]);
+                    } catch(e) {
+                        const d = new Date(fullDateStr);
+                        localHour = d.getHours();
+                        localMin = d.getMinutes();
+                    }
+
+                    currentCommit = {
+                        hash: parts[0],
+                        author: parts[1],
+                        dateStr: fullDateStr,
+                        dateObj: new Date(fullDateStr), // Standard Object
+                        localHour: localHour,
+                        localMin: localMin,
+                        message: parts.slice(3).join('|'),
+                        insertions: 0,
+                        deletions: 0
+                    };
+                }
+            } else {
+                const match = line.match(statRegex);
+                if (match && currentCommit) {
+                    currentCommit.insertions = match[2] ? parseInt(match[2]) : 0;
+                    currentCommit.deletions = match[3] ? parseInt(match[3]) : 0;
+                }
+            }
+        });
+        if (currentCommit) commits.push(currentCommit);
+        if (commits.length === 0) throw new Error("No commits found");
+
+        return calculateStats(commits);
+    }
+
+    // 统计计算
+    function calculateStats(commits) {
+        let totalInsertions = 0;
+        let totalDeletions = 0;
+        const authorCounts = {};
+        let biggestCommit = null;
+        
+        let latestNightCommit = null;
+        let maxLatenessScore = -1; 
+
+        // 周统计和关键词统计
+        const dayCounts = [0, 0, 0, 0, 0, 0, 0]; // Sun to Sat
+        const keywords = { "Fix": 0, "Feat": 0, "Merge": 0, "Refactor": 0, "Docs": 0, "Test": 0, "Chore": 0 };
+        
+        // 连击统计
+        const uniqueDates = new Set();
+
+        // 日期排序 (旧 -> 新)
+        commits.sort((a, b) => a.dateObj - b.dateObj);
+        
+        const firstDate = commits[0].dateStr.split(' ')[0];
+        const lastDate = commits[commits.length - 1].dateStr.split(' ')[0];
+
+        commits.forEach(c => {
+            totalInsertions += c.insertions;
+            totalDeletions += c.deletions;
+            authorCounts[c.author] = (authorCounts[c.author] || 0) + 1;
+
+            // 周统计
+            dayCounts[c.dateObj.getDay()]++;
+
+            // 关键词统计
+            const msgLower = c.message.toLowerCase();
+            if (msgLower.includes("fix") || msgLower.includes("修复")) keywords["Fix"]++;
+            if (msgLower.includes("feat") || msgLower.includes("add") || msgLower.includes("新增")) keywords["Feat"]++;
+            if (msgLower.includes("merge")) keywords["Merge"]++;
+            if (msgLower.includes("refactor") || msgLower.includes("重构")) keywords["Refactor"]++;
+            if (msgLower.includes("doc") || msgLower.includes("comment")) keywords["Docs"]++;
+            if (msgLower.includes("test")) keywords["Test"]++;
+            if (msgLower.includes("chore") || msgLower.includes("update") || msgLower.includes("upgrade")) keywords["Chore"]++;
+
+            // 记录日期用于计算 Streak (YYYY-MM-DD)
+            // 注意：要处理时区问题，这里简化取字符串前10位
+            uniqueDates.add(c.dateStr.substring(0, 10));
+
+            // 最大提交
+            const changeSize = c.insertions + c.deletions;
+            if (!biggestCommit || changeSize > (biggestCommit.insertions + biggestCommit.deletions)) {
+                biggestCommit = c;
+            }
+
+            // 深夜提交逻辑
+            const h = c.localHour;
+            const m = c.localMin;
+            let score = h + (m / 60.0);
+            if (h < 6) score += 24; 
+            if (score > maxLatenessScore) {
+                maxLatenessScore = score;
+                latestNightCommit = c;
+            }
+        });
+
+        // 计算最长连击 (Longest Streak)
+        const sortedDates = Array.from(uniqueDates).sort();
+        let maxStreak = 0;
+        let currentStreak = 0;
+        let prevDateObj = null;
+
+        sortedDates.forEach(dateStr => {
+            const currDateObj = new Date(dateStr);
+            if (prevDateObj) {
+                const diffTime = Math.abs(currDateObj - prevDateObj);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                
+                if (diffDays === 1) {
+                    currentStreak++;
+                } else {
+                    currentStreak = 1;
+                }
+            } else {
+                currentStreak = 1;
+            }
+            if (currentStreak > maxStreak) maxStreak = currentStreak;
+            prevDateObj = currDateObj;
+        });
+
+        if (maxLatenessScore < 21.0) latestNightCommit = null; 
+
+        // 找 MVP
+        let topAuthor = "Unknown";
+        let maxCount = 0;
+        for (const [author, count] of Object.entries(authorCounts)) {
+            if (count > maxCount) {
+                maxCount = count;
+                topAuthor = author;
+            }
+        }
+
+        return {
+            totalCommits: commits.length,
+            totalInsertions,
+            totalDeletions,
+            topAuthor,
+            topAuthorCount: maxCount,
+            biggestCommit,
+            latestNightCommit,
+            firstDate,
+            lastDate,
+            dayCounts,
+            keywords,
+            maxStreak
+        };
+    }
+
+    // 渲染数据到 DOM
+    function renderStats(stats) {
+        animateValue("totalCommits", stats.totalCommits);
+        animateValue("totalAdditions", stats.totalInsertions, "+");
+        animateValue("totalDeletions", stats.totalDeletions, "-");
+        document.getElementById("longestStreak").innerText = stats.maxStreak + " 天";
+
+        document.getElementById('mvpName').innerText = stats.topAuthor;
+        document.getElementById('mvpCount').innerText = stats.topAuthorCount;
+
+        // 渲染周报图表
+        renderWeekChart(stats.dayCounts);
+        
+        // 渲染关键词
+        renderKeywords(stats.keywords);
+
+        if (stats.biggestCommit) {
+            document.getElementById('biggestHash').innerText = stats.biggestCommit.hash;
+            document.getElementById('biggestDate').innerText = stats.biggestCommit.dateStr;
+            document.getElementById('biggestMsg').innerText = stats.biggestCommit.message;
+            document.getElementById('biggestAdd').innerText = "+" + stats.biggestCommit.insertions;
+            document.getElementById('biggestDel').innerText = "-" + stats.biggestCommit.deletions;
+        }
+
+        if (stats.latestNightCommit) {
+            const c = stats.latestNightCommit;
+            const timeStr = c.localHour.toString().padStart(2,'0') + ":" + c.localMin.toString().padStart(2,'0');
+            document.getElementById('nightTime').innerText = timeStr;
+            document.getElementById('nightMsg').innerText = "提交说明: " + c.message;
+            
+            let tip = "注意休息，保重身体！";
+            if (c.localHour < 5) tip = "天都快亮了，真的是用生命在写代码...";
+            else if (c.localHour >= 23) tip = "深夜依然在奋斗，Respect!";
+            else tip = "加班辛苦了！";
+            document.getElementById('nightTip').innerText = tip;
+            
+        } else {
+            document.getElementById('nightTime').innerText = "无";
+            document.getElementById('nightMsg').innerText = "没有在晚上9点后提交过代码";
+            document.getElementById('nightTip').innerText = "作息非常规律，是一个养生型开发者！";
+        }
+
+        document.getElementById('firstDate').innerText = stats.firstDate;
+        document.getElementById('lastDate').innerText = stats.lastDate;
+    }
+
+    // 渲染柱状图
+    function renderWeekChart(dayCounts) {
+        const container = document.getElementById('weekChart');
+        container.innerHTML = '';
+        const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        const max = Math.max(...dayCounts) || 1;
+        
+        let maxIndex = 0;
+
+        dayCounts.forEach((count, index) => {
+            if (count > dayCounts[maxIndex]) maxIndex = index;
+
+            const col = document.createElement('div');
+            col.className = 'bar-col';
+            
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            if (count === Math.max(...dayCounts) && count > 0) bar.classList.add('active');
+            
+            // 动画效果: 先设高度0，再用setTimeout拉高
+            bar.style.height = '0%'; 
+            setTimeout(() => {
+                bar.style.height = (count / max * 100) + '%';
+            }, 100 + index * 50);
+
+            const label = document.createElement('div');
+            label.className = 'bar-label';
+            label.innerText = days[index];
+
+            col.appendChild(bar);
+            col.appendChild(label);
+            container.appendChild(col);
+        });
+
+        document.getElementById('peakDayMsg').innerText = `看来 ${days[maxIndex]} 是你灵感爆发的日子`;
+    }
+
+    // 渲染关键词
+    function renderKeywords(keywords) {
+        const container = document.getElementById('keywordCloud');
+        container.innerHTML = '';
+        const sortedKeys = Object.keys(keywords).sort((a,b) => keywords[b] - keywords[a]);
+        
+        let hasData = false;
+        sortedKeys.forEach(key => {
+            const count = keywords[key];
+            if (count > 0) {
+                hasData = true;
+                const tag = document.createElement('div');
+                tag.className = 'keyword-tag';
+                tag.innerHTML = `${key} <span>${count}</span>`;
+                container.appendChild(tag);
+            }
+        });
+
+        if (!hasData) {
+            container.innerHTML = '<span style="color:#666; font-size: 0.9rem">暂无匹配的关键词 (Fix, Feat, Merge...)</span>';
+        }
+    }
+
+    // 数字滚动动画
+    function animateValue(id, end, prefix = "") {
+        const obj = document.getElementById(id);
+        const duration = 1500;
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = prefix + Math.floor(progress * end).toLocaleString();
+            if (progress < 1) {
+                window.requestAnimationFrame(step);
+            }
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    // 演示数据
+    function loadDemoData() {
+        const demoLog = `COMMIT::a1b2c3d|Alice|2023-01-10 10:00:00 +0800|Initial commit
+ 10 files changed, 500 insertions(+), 0 deletions(-)
+COMMIT::e5f6g7h|Bob|2023-01-11 23:45:00 +0800|Fix login bug late
+ 2 files changed, 10 insertions(+), 5 deletions(-)
+COMMIT::i8j9k0l|Alice|2023-01-12 02:15:00 +0800|Late night refactor and feat: user profile
+ 15 files changed, 300 insertions(+), 150 deletions(-)
+COMMIT::m1n2o3p|Charlie|2023-01-13 09:00:00 +0800|Update dependencies
+ 1 file changed, 50 insertions(+), 20 deletions(-)
+COMMIT::q4r5s6t|Alice|2023-11-11 18:59:00 +0800|Regular work merge
+ 3 files changed, 30 insertions(+), 10 deletions(-)
+`;
+        document.getElementById('logInput').value = demoLog;
+        analyzeLog();
+    }
+</script>
+
+</body>
+</html>
