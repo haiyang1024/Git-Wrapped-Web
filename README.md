@@ -3,6 +3,7 @@
 这是一个纯前端运行的 Git 仓库年度总结生成器。灵感来源于 "Spotify Wrapped"，它可以分析你的 Git 提交历史，并生成一份包含可视化图表和有趣数据的年度报告。
 
 ## ✨ 功能特点
+<img width="1076" height="684" alt="image" src="https://github.com/user-attachments/assets/7e07913b-ec20-4c70-a143-1481e470d841" />
 
 * **🛡️ 隐私安全**：所有数据解析都在浏览器本地完成，不会将你的代码或日志上传到任何服务器。
 
